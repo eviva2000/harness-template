@@ -6,9 +6,21 @@ Next.js (App Router, TypeScript strict) + Postgres 17 + Drizzle.
 
 - Node: the version in `.nvmrc` (also enforced by `engines.node`).
 - pnpm: the version in `packageManager`. npm and yarn are refused.
-- Docker, for the Postgres service.
+- A Docker engine with Docker Compose, for the Postgres service. On macOS we
+  use [Colima](https://github.com/abiosoft/colima) (`brew install colima docker docker-compose`).
+  Docker Desktop also works; skip the `colima` steps if you use it.
 
 ## Getting started
+
+Start the Docker engine first. With Colima, the default VM (2 CPUs, 2 GiB) is
+enough:
+
+```sh
+colima start                   # once per boot; `colima status` shows if it's running
+docker info >/dev/null && echo "docker is up"
+```
+
+Then, from the repo root:
 
 ```sh
 cp .env.example .env
@@ -19,6 +31,85 @@ pnpm dev
 ```
 
 `GET /api/health` returns 200 after running a query against the database, and 503 when it can't.
+
+## Dev container
+
+The dev container is where an agent can run unattended. Its network is
+default-deny: only the hosts in `.devcontainer/allowlist.txt` are reachable.
+
+**Open it:** in VS Code with the Dev Containers extension, run
+"Dev Containers: Reopen in Container". It builds, waits for the firewall,
+and runs `pnpm install`. Any Docker engine works; tested on Colima.
+
+**Without VS Code** (from the repo root):
+
+```sh
+colima start                            # if the Docker engine isn't running yet
+export COMPOSE_FILE=docker-compose.yml:.devcontainer/compose.yml
+docker compose up -d --build --wait     # firewall first, then app and db
+docker compose exec app pnpm install --frozen-lockfile
+docker compose exec app claude          # Claude Code, as user `node`
+docker compose exec app bash .devcontainer/check.sh   # section 4 self-check
+docker compose down                     # stop (volumes are kept)
+colima stop                             # optional: shut down the VM
+```
+
+If the build or `next build` runs out of memory, give Colima more:
+`colima stop && colima start --memory 4`.
+
+Inside the container, `DATABASE_URL` points at the `db` service; this
+overrides `.env`. `pnpm dev` is reachable from the host at
+http://localhost:3000.
+
+### How it is built
+
+| Piece | What it does |
+| --- | --- |
+| `firewall` service | Runs as root with `NET_ADMIN`. Owns the network namespace, applies iptables/ip6tables + ipset rules from the allowlist, verifies that `example.com` is blocked, then idles. If anything fails it exits, and `app` never starts. |
+| `app` service | Joins the firewall's network namespace. Runs as `node`, has no sudo, no `NET_ADMIN`, and `no-new-privileges`. Even `docker exec -u root` here can't change the rules. |
+| Mounts | Only the project folder. `node_modules`, `.next` and `~/.claude` are container-only volumes. No home directory, `~/.ssh` or Docker socket. |
+| Memory | `app` 1.5 GiB, `db` 256 MiB, `firewall` 64 MiB, sized for a 2 GiB Colima VM. Raise `mem_limit` in `.devcontainer/compose.yml` if `next build` gets killed (exit 137). |
+| Versions | Node, pnpm and Claude Code are pinned as build args in `.devcontainer/Dockerfile`. `check.sh` fails if Node or pnpm drift from `.nvmrc` / `packageManager`. Claude Code auto-update and telemetry are off. |
+
+### Changing the allowlist
+
+Edit `.devcontainer/allowlist.txt` (one domain, CIDR or `@github-meta` per
+line), then rebuild: `docker compose up -d --build --wait`, or "Rebuild
+Container" in VS Code. The list is baked into the image, so editing the file
+inside a running container changes nothing until a person rebuilds.
+
+Domains are resolved to IPs once, at container start. Hosts on shared CDNs
+(GitHub's download hosts, npm) can move; restart the container if one starts
+failing. The allowlist matches IP addresses, so any other site on an allowed
+CDN IP is reachable too. DNS queries are allowed to any server.
+
+### GitHub token
+
+Never mount or forward your own credentials. Use a fine-grained personal
+access token limited to this one repository:
+
+- Repository access: **Only select repositories**, this repo.
+- Permissions: **Contents** read/write, **Pull requests** read/write (only if
+  the agent opens PRs). Metadata read is added automatically. Nothing else.
+- A short expiry.
+
+Inside the container, keep it in git's in-memory cache. It is never written
+to disk and is gone when the container stops:
+
+```sh
+git config --global credential.helper 'cache --timeout=28800'
+git push    # username: anything; password: the token
+```
+
+### Host credentials
+
+VS Code Dev Containers forwards your SSH agent and git credentials into the
+container by default, and has no documented setting to turn that off. The
+template undoes it inside the container: git ignores `/etc/gitconfig`, where
+VS Code puts its helper; the forwarding environment variables are blanked; and
+on every attach a script removes the forwarded SSH socket and any forwarded
+credential helper. `check.sh` verifies all of this. For unattended agent
+runs, prefer `docker compose exec`, which forwards nothing.
 
 ## Commands
 

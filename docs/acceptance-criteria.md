@@ -1,6 +1,6 @@
 # Acceptance criteria: Next.js + Postgres harness template
 
-Status: agreed scope, v1, revision 3. All decisions confirmed. No implementation yet.
+Status: agreed scope, v1, revision 4. All decisions confirmed. No implementation yet.
 
 Each criterion has an ID so commits, PRs and tests can point to it. A criterion passes only when the check described in it can be run and gets the stated result.
 
@@ -49,7 +49,7 @@ Each criterion has an ID so commits, PRs and tests can point to it. A criterion 
 
 ## 4. Dev container, network allowlist and Claude Code
 
-- **AC-4.1** Opening the repo in VS Code with Dev Containers on macOS with Docker Desktop builds and starts the container without manual steps.
+- **AC-4.1** Opening the repo in VS Code with Dev Containers on macOS with Colima builds and starts the container without manual steps. Reference host: Intel Mac, macOS 13, 8 GB RAM, Colima (vz, virtiofs) with 2 CPUs and 2 GiB. The container must not depend on Docker Desktop-only features: no BuildKit-only Dockerfile syntax, and no `host.docker.internal`.
 - **AC-4.2** When the container starts, a firewall blocks all outbound traffic by default, over **both IPv4 and IPv6** (iptables/ip6tables and ipset, `NET_ADMIN`). The firewall is applied before any user or agent process runs.
 - **AC-4.3** The allowed domains are listed in **one** file that a derived project can edit. By default it allows:
   - the npm registry
@@ -154,3 +154,5 @@ Each criterion has an ID so commits, PRs and tests can point to it. A criterion 
 3. The `Stop` hook's **counter resets** on a green verify and at the start of each new user prompt (AC-6.6).
 4. `pnpm test:hooks` **runs in CI** as its own job (AC-8.1).
 5. Gitleaks runs as the **pinned binary instead of the GitHub Action** (AC-8.5).
+
+**Changed in revision 4:** AC-4.1 targets Colima instead of Docker Desktop, to match the reference development host.
