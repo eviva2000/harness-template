@@ -1,6 +1,11 @@
 # harness-template
 
-Next.js (App Router, TypeScript strict) + Postgres 17 + Drizzle.
+A starting template for a Next.js (App Router, TypeScript strict) + Postgres 17 +
+Drizzle product, set up so an AI coding agent can work unattended inside the dev
+container. A network allowlist, a Claude Code `Stop` hook that runs
+`pnpm verify`, and a git pre-commit hook act as the guardrails (see
+[Gates](#gates)). Copy it once to start a new project and then own the copy;
+nothing syncs back to the template.
 
 ## Requirements
 
@@ -130,3 +135,14 @@ name doesn't end in `_test` or if it matches `DATABASE_URL`.
 The test database is created by `docker/postgres/init/` the first time the volume
 is created. If you already have a volume from before, run
 `docker compose down -v` and start again.
+
+## Gates
+
+- **Claude Code `Stop` hook** (`.claude/settings.json`, `.claude/hooks/stop-verify.mjs`):
+  when the agent tries to finish, runs `pnpm verify` and blocks the stop while
+  it fails, passing the output back. It skips when the working tree hasn't
+  changed since the last run. After three consecutive red rounds it lets the
+  agent stop and says verify is still failing; the counter resets on a green
+  run and on each new prompt. State is kept in `.git/claude-verify-gate.json`.
+- **git pre-commit** (`.githooks/pre-commit`): ESLint on staged files plus a
+  project-wide typecheck. `pnpm install` turns it on (`core.hooksPath`).

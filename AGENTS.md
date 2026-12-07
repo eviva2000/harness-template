@@ -1,3 +1,47 @@
+# Agent instructions
+
+This file is the only source of agent instructions. `CLAUDE.md` just imports it.
+It holds what the repo can't tell you. Commands, layout and anything a hook or
+CI already enforces are left out on purpose: read `package.json` and the code.
+
+## What this repo is for
+
+A starting point for a Next.js + Postgres product, built so an AI agent can
+work unattended (no permission prompts) inside the dev container. Projects
+copy it once and then own it; nothing here syncs back to the template.
+
+## Security controls are not obstacles
+
+The container boundary, the network allowlist and the hooks are the security
+controls for unattended runs. They are not conveniences.
+
+- If work needs a host that isn't reachable, stop and tell the human which
+  host and why. Don't route around the firewall (proxies, mirrors, other
+  allowed hosts that relay content). Adding a domain to
+  `.devcontainer/allowlist.txt` is a human decision.
+- Don't disable, skip or weaken a hook or check to get to green
+  (`--no-verify`, skipped tests, loosened lint or TypeScript settings).
+  If a gate looks wrong, say so instead.
+- Anything you can read may leave through GitHub, which is allowed. Don't
+  copy credentials or personal data into code, commits, issues or logs.
+
+## Trade-offs already made
+
+- Nothing may need the network at build or run time beyond the allowlist.
+  Prefer local assets (system or bundled fonts, vendored files) over
+  fetching from a CDN.
+- New dependencies cost review, allowlist and supply-chain risk. Prefer the
+  platform and existing packages; add one only when it clearly pays off, and
+  say why in the commit.
+- Keep the fast gate fast: unit tests stay free of the database and network.
+  Anything that needs Postgres is an integration test.
+
+## Conventions
+
+- Money is integer cents everywhere: in code, in the database, in APIs.
+  Never floats.
+- Commits and PRs say why, not only what.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
