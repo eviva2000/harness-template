@@ -25,6 +25,18 @@ controls for unattended runs. They are not conveniences.
 - Anything you can read may leave through GitHub, which is allowed. Don't
   copy credentials or personal data into code, commits, issues or logs.
 
+What these controls really guarantee, so nobody over-trusts them:
+
+- The secrets hook blocks file tools exactly, but its shell-command check is
+  a best-effort pattern match. It can be bypassed (an interpreter, a
+  variable, an unusual command). A block means "ask a human", not "find
+  another way".
+- The allowlist limits where data can go, but GitHub is an allowed exit
+  path: anything readable can leave through a push, a gist or an issue
+  comment.
+- The real limits are what the container can see (only the project folder,
+  no host credentials) and what the repo-scoped GitHub token can do.
+
 ## Trade-offs already made
 
 - Nothing may need the network at build or run time beyond the allowlist.

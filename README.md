@@ -146,3 +146,42 @@ is created. If you already have a volume from before, run
   run and on each new prompt. State is kept in `.git/claude-verify-gate.json`.
 - **git pre-commit** (`.githooks/pre-commit`): ESLint on staged files plus a
   project-wide typecheck. `pnpm install` turns it on (`core.hooksPath`).
+- **Claude Code secrets hook** (`PreToolUse`, `.claude/hooks/protect-secrets.mjs`):
+  blocks the agent from reading, editing or writing protected paths, and
+  blocks shell commands that obviously touch them (`cat`, `less`, `head`,
+  `tail`, `grep`, `sed`, `cp`, `mv`, `rm`, redirections, and more) plus bare
+  `env` and `printenv`. The agent gets the reason; the action doesn't run.
+  If the hook itself errors, it blocks. Protected by default:
+  - secrets: `.env`, `.env.*` (not `.env.example`), `*.pem`, `*.key`,
+    `id_rsa*`, `id_ed25519*`, `~/.claude/.credentials.json`, `/proc/*/environ`
+  - gate files: `.claude/settings.json`, `.claude/settings.local.json`,
+    `.claude/hooks/**` (hooks, their tests and the list itself), `.githooks/**`,
+    the firewall scripts and `.devcontainer/allowlist.txt`
+
+  To protect more, add gitignore-style patterns to
+  `.claude/hooks/protected-paths.json` (syntax is in the file). Only a
+  person can do that, because the list is a gate file. `pnpm test:hooks`
+  checks every entry automatically.
+
+`pnpm test:hooks` runs both Claude Code hooks with sample inputs: the
+secrets hook against blocked and allowed tool calls, and the `Stop` hook
+against a throwaway project with a failing unit test.
+
+### What the secrets protection does not do
+
+Be honest with yourself about these limits:
+
+- **Shell blocking is best effort.** It matches the command line; it
+  doesn't run a shell. `node -e`, `python -c`, unusual commands and
+  variables get past it. File tools (Read, Edit, Write, ...) are checked
+  exactly, including through symlinks.
+- **GitHub is an allowed exit path.** The allowlist limits where data can
+  go, but anything the agent can read could leave through a push, a gist or
+  an issue comment.
+- **The real limits** are what the container can see (only the project
+  folder, no host home, SSH agent or credentials; see [Host credentials](#host-credentials))
+  and what the repo-scoped token can do (see [GitHub token](#github-token)).
+  Don't put a secret in the project folder that the agent mustn't have.
+- `.env` and the other `.env*` files are git-ignored; only `.env.example`
+  (placeholder values) is committed. Scanning commits for secrets happens
+  in CI, not in a local hook.
