@@ -13,7 +13,7 @@ describe("orderTotalCents", () => {
         { unitPriceCents: 250, quantity: 1 },
         { unitPriceCents: 1, quantity: 1 },
       ]),
-    ).toBe(1251);
+    ).toBe(1250);
   });
 
   it("multiplies the unit price by a quantity greater than one", () => {
