@@ -64,8 +64,13 @@ grep -q '^CapEff:[[:space:]]*0*$' /proc/self/status \
 # AC-4.10 only the project folder from the host; no home, ~/.ssh or Docker socket
 # Host folders arrive over a VM file-sharing filesystem (virtiofs on Colima/Docker
 # Desktop, sshfs or 9p elsewhere). The fs type follows " - " in mountinfo.
-host_mounts=$(awk -F' - ' '{ split($1, a, " "); split($2, b, " ");
-    if (b[1] ~ /^(virtiofs|fuse\.sshfs|9p|fakeowner|grpcfuse|osxfs|fuse\.grpcfuse)$/) print a[5] }' \
+# On a native Linux engine (a CI runner) a host folder is a plain bind of a disk
+# filesystem; skip the engine's own binds (volumes, /etc/hosts and friends under
+# its data root, and docker-init), which aren't host folders.
+host_mounts=$(awk -F' - ' '{ split($1, a, " "); split($2, b, " "); fs = b[1]; root = a[4]; point = a[5]
+    if (fs ~ /^(virtiofs|fuse\.sshfs|9p|fakeowner|grpcfuse|osxfs|fuse\.grpcfuse)$/) { print point; next }
+    if (fs ~ /^(ext[234]|xfs|btrfs|zfs)$/ && root !~ /(^|\/)docker\/(volumes|containers)\// &&
+        point !~ /\/docker-init$/) print point }' \
   /proc/self/mountinfo | sort -u)
 [ "$host_mounts" = "/workspace" ] \
   && pass AC-4.10 "only host mount is /workspace" \
