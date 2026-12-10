@@ -1,4 +1,7 @@
-name: harness-template
+# No top-level `name:` on purpose: compose derives the project name from the
+# folder, so containers, networks and volumes belong to one clone. A fixed name
+# made every clone the same project, and VS Code attached a new project to
+# another project's dev container.
 
 services:
   db:

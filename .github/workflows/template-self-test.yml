@@ -61,13 +61,15 @@ jobs:
           expect() { if grep -qF -- "$2" "$1"; then echo "ok    $1: $2"; else echo "::error::$1 lacks: $2"; fails=1; fi; }
           expect package.json "\"name\": \"${PROJECT}\""
           expect README.md "# ${PROJECT}"
-          expect docker-compose.yml "name: ${PROJECT}"
           expect docker-compose.yml "POSTGRES_DB: ${PROJECT_DB}_dev"
           expect docker/postgres/init/01-create-test-db.sql "CREATE DATABASE ${PROJECT_DB}_test"
           expect .env.example "/${PROJECT_DB}_dev"
           expect .env.example "/${PROJECT_DB}_test"
           expect .github/workflows/ci.yml "POSTGRES_DB: ${PROJECT_DB}_test"
-          expect .devcontainer/compose.yml "image: ${PROJECT}-dev:local"
+          # Compose names must come from the folder, or two clones collide.
+          if grep -nE '^name:|container_name:|^ *image: .*:local' docker-compose.yml .devcontainer/compose.yml; then
+            echo "::error::fixed compose project, container or image name found"; fails=1
+          fi
           if grep -q 'template-only:' README.md; then echo "::error::README still has the template-only section"; fails=1; fi
           while read -r p; do
             if [ -e "$p" ]; then echo "::error::template-only path still exists: $p"; fails=1; else echo "ok    removed $p"; fi

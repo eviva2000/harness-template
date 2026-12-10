@@ -20,10 +20,10 @@ nothing syncs back to the template.
 
    Init needs no `pnpm install` and no network. It:
    - replaces the placeholder name everywhere: package name, README title,
-     compose project, dev container name, and the database names
+     dev container display name, and the database names
      (`my_shop_dev`, `my_shop_test`)
    - removes the template-only files: this section, `docs/acceptance-criteria.md`,
-     the template self-test workflow and `.github/template.json`
+     `NOTES.md`, the template self-test workflow and `.github/template.json`
    - prints the `gh` command that protects `main` (pull request required, all
      CI jobs required). If `gh` is signed in, it offers to apply it and asks
      first. If the repo is private and your plan doesn't allow branch
