@@ -30,7 +30,7 @@ nothing syncs back to the template.
      protection there, it says so and reports it as **not** applied.
 3. Review `git diff` and commit.
 
-Running init again does nothing and says it has already run.
+Running init again does nothing and says it has already run. Init refuses to run while any git remote still points at this template repo (`templateRepo` in `.github/template.json`), with or without `gh`.
 
 **Template self-test.** `.github/workflows/template-self-test.yml` runs only in
 this template repo; init removes it. On every PR and push to `main` it makes

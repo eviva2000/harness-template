@@ -26,7 +26,7 @@ Status is OPEN until the fix is merged.
    Fix: README says to run the printed command from the host.
 
 5. Init's template guard does not work inside the container. (Harness)
-   OPEN
+   FIXED (AC-1.7)
    It refuses on a template repo only when gh is signed in, which never
    happens in the container. I nearly ran init in a clone of the
    template itself.

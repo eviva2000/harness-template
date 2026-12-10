@@ -25,6 +25,7 @@ Each criterion has an ID so commits, PRs and tests can point to it. A criterion 
 - **AC-1.4** Running init a second time does nothing and says it has already run.
 - **AC-1.5** Derived projects copy the template once. Nothing in a derived project refers back to the template repo or expects to sync with it.
 - **AC-1.6** If the repo is private and the account's GitHub plan doesn't allow branch protection or rulesets on private repos, init says so plainly. It doesn't report the branch protection as applied when it isn't.
+- **AC-1.7** Init refuses to run when any git remote (fetch or push URL) points at the template repository, so it can't rewrite the template or a plain clone of it. The check needs neither `gh` nor the network: the template's owner/name is read from `.github/template.json`, never written in the init script (AC-1.3). It matches `https://`, `git@github.com:` and `ssh://` URLs, with or without `.git` or a trailing slash, ignoring case; a different owner or a longer repo name doesn't match. It runs before the confirmation question and before any file changes, exits with code 1, and the message names the remote and its URL and says it "still points at the template". The `gh` check (repo marked as a template) stays, and a repo with no remote still initialises.
 
 ## 2. App, toolchain and example code
 

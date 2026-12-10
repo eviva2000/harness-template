@@ -9,7 +9,8 @@
 // token with `_` for `-` becomes <name> with `_` for `-` (database names,
 // which are Postgres identifiers).
 //
-// The token and the template-only paths are read from .github/template.json,
+// The token, the template's own owner/name (AC-1.7) and the template-only
+// paths are read from .github/template.json,
 // which init deletes last. While that file exists, init has not run (AC-1.4).
 // The token itself is never written in this script, so a search for it after
 // init finds nothing (AC-1.3).
@@ -43,6 +44,21 @@ if (!existsSync(MARKER)) {
   process.exit(0);
 }
 
+const marker = JSON.parse(readFileSync(MARKER, "utf8"));
+
+// AC-1.7: refuse in the template itself, or a plain clone of it. Only git
+// config is read, so this works without gh and without the network.
+const templateRepo = String(marker.templateRepo ?? "").toLowerCase();
+if (!/^[^/\s]+\/[^/\s]+$/.test(templateRepo)) fail(`${MARKER} has no valid "templateRepo" (owner/name). This is a bug in the template.`);
+for (const { remote, url } of remoteUrls()) {
+  if (githubRepoOf(url) === templateRepo) {
+    fail(`Remote "${remote}" (${url}) still points at the template repository ${marker.templateRepo}.
+Init is for a repo created with "Use this template", not the template or a clone of it. Nothing changed.
+Create your own repo from the template and clone that, or point the remote at your repo:
+  git remote set-url ${remote} <your repo's URL>`);
+  }
+}
+
 const yes = args.includes("--yes");
 const unknown = args.filter((a) => a.startsWith("-") && a !== "--yes");
 const positional = args.filter((a) => !a.startsWith("-"));
@@ -55,7 +71,6 @@ if (!NAME_RE.test(name) || name.length > MAX_NAME) {
 }
 const dbName = name.replaceAll("-", "_");
 
-const marker = JSON.parse(readFileSync(MARKER, "utf8"));
 const token = marker.placeholder;
 const tokenDb = token.replaceAll("-", "_");
 const templateOnly = [...marker.templateOnlyPaths];
@@ -64,7 +79,8 @@ if (git(["status", "--porcelain"]).stdout.trim()) {
   fail("The working tree has uncommitted changes. Commit or stash them first, so init's changes are one reviewable diff.");
 }
 
-// Guard against running in the template repo itself, when gh can tell us.
+// Second guard (the remote check above is the first): the GitHub repo is
+// marked as a template, when gh is signed in and can tell us.
 const repo = ghRepoInfo();
 if (repo?.isTemplate) {
   fail(`${repo.nameWithOwner} is marked as a GitHub template repository. Init is for repos created from it ("Use this template"), not the template itself.`);
@@ -201,6 +217,26 @@ function requiredChecks() {
   const names = [...yml.matchAll(/^ {4}name: *(.+?) *$/gm)].map((m) => m[1].replace(/^(["'])(.*)\1$/, "$2"));
   if (!names.length) fail(`Found no job names in ${CI_WORKFLOW}.`);
   return names;
+}
+
+// Every fetch and push URL of every remote, as git resolves them (insteadOf
+// rewrites applied). Empty when the repo has no remote.
+function remoteUrls() {
+  const out = [];
+  for (const remote of git(["remote"]).stdout.split("\n").filter(Boolean)) {
+    for (const extra of [[], ["--push"]]) {
+      const urls = git(["remote", "get-url", ...extra, "--all", remote], { allowFail: true }).stdout;
+      for (const url of urls.split("\n").map((u) => u.trim()).filter(Boolean)) out.push({ remote, url });
+    }
+  }
+  return out;
+}
+
+// "owner/name" in lower case for a GitHub URL in https, ssh:// or scp-like
+// (git@github.com:) form, with or without .git or a trailing slash. null otherwise.
+function githubRepoOf(url) {
+  const m = /^(?:(?:https?|ssh|git):\/\/(?:[^@/]+@)?github\.com(?::\d+)?\/|(?:[^@/]+@)?github\.com:)([^/]+)\/([^/]+?)(?:\.git)?\/?$/i.exec(url);
+  return m ? `${m[1]}/${m[2]}`.toLowerCase() : null;
 }
 
 // undefined: gh missing, not signed in, or no GitHub remote. Never fatal.

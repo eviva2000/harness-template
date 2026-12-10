@@ -1,6 +1,7 @@
 {
-  "$comment": "Template-only (AC-1.2). Read by scripts/init-project.mjs and deleted by it. While this file exists, init has not run (AC-1.4).",
+  "$comment": "Template-only (AC-1.2). Read by scripts/init-project.mjs and deleted by it. While this file exists, init has not run (AC-1.4). templateRepo is the template's GitHub owner/name: init refuses to run while a remote points at it (AC-1.7).",
   "placeholder": "harness-template",
+  "templateRepo": "eviva2000/harness-template",
   "templateOnlyPaths": [
     "docs/acceptance-criteria.md",
     ".github/workflows/template-self-test.yml",
