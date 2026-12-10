@@ -45,6 +45,49 @@ jobs:
           set -euo pipefail
           { jq -r '.templateOnlyPaths[]' .github/template.json; echo .github/template.json; } > "${RUNNER_TEMP}/template-only.txt"
           cat "${RUNNER_TEMP}/template-only.txt"
+      - name: "AC-1.7: init refuses while a remote points at the template"
+        # Runs in the template checkout itself, before the fresh copy. gh isn't
+        # signed in here, so only the remote check can refuse.
+        run: |
+          set -euo pipefail
+          repo=$(jq -r '.templateRepo' .github/template.json)
+          test -n "$repo" && test "$repo" != null
+          upper=$(tr '[:lower:]' '[:upper:]' <<<"$repo")
+          fails=0
+          check() { # $1: description, then the git commands that set the remotes
+            local what=$1; shift
+            git remote | xargs -r -n1 git remote remove
+            "$@"
+            set +e
+            out=$(node scripts/init-project.mjs selftest-app --yes 2>&1 </dev/null)
+            rc=$?
+            set -e
+            if [ "$rc" -eq 1 ] && grep -q 'still points at the template' <<<"$out" && [ -z "$(git status --porcelain)" ]; then
+              echo "ok    refused: $what"
+            else
+              echo "::error::not refused ($what): exit ${rc}: ${out}"; git status --porcelain; fails=1
+            fi
+          }
+          for url in "https://github.com/${repo}" "https://github.com/${repo}.git" "https://github.com/${repo}/" \
+                     "git@github.com:${repo}.git" "git@github.com:${repo}" "ssh://git@github.com/${repo}.git" \
+                     "HTTPS://GITHUB.COM/${upper}.GIT"; do
+            check "origin ${url}" git remote add origin "$url"
+          done
+          check "push URL only" sh -c "git remote add origin https://github.com/someone-else/app.git && git remote set-url --push origin git@github.com:${repo}.git"
+          check "second remote" sh -c "git remote add origin https://github.com/someone-else/app.git && git remote add upstream https://github.com/${repo}"
+          # A different owner or a longer name passes the guard and reaches
+          # the next refusal (no terminal, no --yes), which changes nothing.
+          for url in "https://github.com/someone-else/${repo#*/}" "https://github.com/${repo}-app.git"; do
+            git remote | xargs -r -n1 git remote remove
+            git remote add origin "$url"
+            out=$(node scripts/init-project.mjs selftest-app 2>&1 </dev/null || true)
+            if grep -q 'Not a terminal' <<<"$out" && [ -z "$(git status --porcelain)" ]; then
+              echo "ok    not matched: ${url}"
+            else
+              echo "::error::wrongly matched ${url}: ${out}"; fails=1
+            fi
+          done
+          exit "$fails"
       - uses: ./.github/actions/template-fresh-copy
         with:
           name: ${{ env.PROJECT }}
