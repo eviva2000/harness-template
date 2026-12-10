@@ -18,7 +18,7 @@ Each criterion has an ID so commits, PRs and tests can point to it. A criterion 
 
 - **AC-1.1** The repository is marked as a GitHub template repository. "Use this template" produces a new repo with no history from the template.
 - **AC-1.2** A single documented init command, run once in the new repo:
-  - replaces every project-name placeholder (package name, README title, compose project name, database names)
+  - replaces every project-name placeholder (package name, README title, database names). Compose project, container and image names are not fixed: Docker derives them from the folder, so two clones never collide, before or after init.
   - removes template-only files (this document and the template self-test workflow, see section 9)
   - prints the `gh` command that sets up branch protection for `main`, or applies it with explicit confirmation. Branch protection means a pull request is required and the CI jobs from AC-8.1 are required status checks.
 - **AC-1.3** After init, a search of the repo for the placeholder token returns no matches.

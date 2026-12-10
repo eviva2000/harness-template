@@ -9,10 +9,13 @@
 # Memory caps keep the 2 GiB Colima VM healthy:
 # app 1536 MiB + db 256 MiB + firewall 64 MiB.
 
+# No `image:` on purpose: compose names the images after the project (taken
+# from the folder, see ../docker-compose.yml), so clones never share or
+# overwrite each other's image. Both services build the same context; the
+# second build comes entirely from the cache.
 x-dev-image: &dev-image
   build:
     context: .devcontainer
-  image: harness-template-dev:local
 
 services:
   firewall:
