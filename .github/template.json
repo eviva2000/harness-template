@@ -4,6 +4,7 @@
   "templateOnlyPaths": [
     "docs/acceptance-criteria.md",
     ".github/workflows/template-self-test.yml",
-    ".github/actions/template-fresh-copy"
+    ".github/actions/template-fresh-copy",
+    "NOTES.md"
   ]
 }
