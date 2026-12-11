@@ -220,3 +220,23 @@ Be honest with yourself about these limits:
 - `.env` and the other `.env*` files are git-ignored; only `.env.example`
   (placeholder values) is committed. Scanning commits for secrets happens
   in CI, not in a local hook.
+
+<!-- evals:start -->
+## Evals
+
+`evals/` holds agent evals: a planted bug, a bug report, and AGENTS.md
+variants, run against a fresh clone of this repo with `claude -p`. The
+machinery is in `evals/lib/`; each case has its own folder.
+
+```sh
+pnpm eval:prepare tdd-bugfix --variant full   # build one clone, print its path; never calls claude
+```
+
+The clone goes to `/tmp/runs/<run-id>/<nn>/app` and the run's metadata to
+`/tmp/store/<run-id>/` (`--work-dir`, `--store-dir`). Both must be outside
+`/workspace`, and the tree must be clean (`--allow-dirty` overrides that, but
+the clone is still built from `HEAD`).
+
+The `tdd-bugfix` case plants a bug in the example `order-total` code. When you
+delete the example `order-total` code, delete `evals/tdd-bugfix/` with it.
+<!-- evals:end -->
