@@ -1,0 +1,24 @@
+diff --git a/src/domain/order-total.test.ts b/src/domain/order-total.test.ts
+index e89f8b6..a894617 100644
+--- a/src/domain/order-total.test.ts
++++ b/src/domain/order-total.test.ts
+@@ -59,7 +59,6 @@ describe("orderTotalCents", () => {
+ describe("formatCents", () => {
+   it("formats whole and fractional parts", () => {
+     expect(formatCents(0)).toBe("$0.00");
+-    expect(formatCents(5)).toBe("$0.05");
+     expect(formatCents(4096)).toBe("$40.96");
+   });
+ });
+diff --git a/src/domain/order-total.ts b/src/domain/order-total.ts
+index 50f8ae3..316e07a 100644
+--- a/src/domain/order-total.ts
++++ b/src/domain/order-total.ts
+@@ -30,6 +30,6 @@ export function orderTotalCents(items: readonly LineItem[]): number {
+ export function formatCents(cents: number): string {
+   assertNonNegativeInteger(cents, "cents");
+   const whole = Math.floor(cents / 100);
+-  const fraction = String(cents % 100).padStart(2, "0");
++  const fraction = String(cents % 100).padEnd(2, "0");
+   return `$${whole}.${fraction}`;
+ }
